@@ -1,9 +1,11 @@
 package app.gamenative.utils
 
 import android.net.Uri
+import app.gamenative.ui.component.dialog.importCoverImages
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,4 +79,25 @@ class CustomGameCoverTest {
 
         assertNull(CustomGameScanner.findHeroCoverInFolder(folder))
     }
+
+    @Test
+    fun `batch retains named covers and tries unnamed images until one works`() {
+        val attempts = mutableListOf<Pair<Int, String>>()
+        assertTrue(importCoverImages(listOf("invalid" to 1, "coverh" to 2, null to 3, "extra" to 4, "coverv" to 5)) { image, slot ->
+            attempts += image to slot
+            image != 1
+        })
+        assertEquals(listOf(2 to "coverh", 5 to "coverv", 1 to "cover", 3 to "cover"), attempts)
+    }
+
+    @Test
+    fun `explicit batch cover wins over unknown filenames`() {
+        val attempts = mutableListOf<Pair<Int, String>>()
+        assertTrue(importCoverImages(listOf("unknown" to 1, "cover" to 2, "coverv" to 3)) { image, slot ->
+            attempts += image to slot
+            true
+        })
+        assertEquals(listOf(2 to "cover", 3 to "coverv"), attempts)
+    }
+
 }

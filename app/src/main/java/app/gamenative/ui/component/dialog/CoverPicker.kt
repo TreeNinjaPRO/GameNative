@@ -10,6 +10,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -20,11 +21,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Collections
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +38,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -71,6 +75,19 @@ private fun copyInto(context: Context, uri: Uri, folder: File, name: String): Fi
     return target
 }
 
+// Named images keep their slot. Without a named default cover, use the first usable extra image.
+internal fun <T> importCoverImages(images: List<Pair<String?, T>>, save: (T, String) -> Boolean): Boolean {
+    val (named, other) = images.partition { (name, _) ->
+        name == "cover" || name == "coverh" || name == "coverv"
+    }
+    val namedSaved = named.map { (name, image) -> save(image, checkNotNull(name)) }.all { it }
+    val fallbackSaved = named.any { (name, _) -> name == "cover" } || other.isEmpty() ||
+        other.any { (_, image) -> save(image, "cover") }
+    return namedSaved && fallbackSaved
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CoverPicker(folder: File, name: String, onNameChange: (String) -> Unit) {
     val context = LocalContext.current
@@ -97,22 +114,27 @@ internal fun CoverPicker(folder: File, name: String, onNameChange: (String) -> U
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         scope.launch {
             val saved = withContext(Dispatchers.IO) {
-                uris.map { uri ->
-                    try {
-                        val type = context.contentResolver.query(
+                val images = uris.map { uri ->
+                    val name = runCatching {
+                        context.contentResolver.query(
                             uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null,
                         )?.use { if (it.moveToFirst()) it.getString(0) else null }
-                        if (type == null) null else copyInto(context, uri, folder, type.substringBeforeLast('.').lowercase())
+                    }.getOrNull()
+                    name?.substringBeforeLast('.')?.lowercase() to uri
+                }
+                importCoverImages(images) { uri, slot ->
+                    try {
+                        copyInto(context, uri, folder, slot) != null
                     } catch (_: java.io.IOException) {
-                        null
+                        false
                     } catch (_: SecurityException) {
-                        null
+                        false
                     } catch (_: IllegalArgumentException) {
-                        null
+                        false
                     }
                 }
             }
-            if (saved.any { it == null }) SnackbarManager.show(context.getString(R.string.container_image_import_error))
+            if (!saved) SnackbarManager.show(context.getString(R.string.container_image_import_error))
         }
     }
 
@@ -124,13 +146,21 @@ internal fun CoverPicker(folder: File, name: String, onNameChange: (String) -> U
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            // The field reserves extra space above its outline for the floating label.
+            verticalAlignment = Alignment.Bottom,
         ) {
             Box {
                 OutlinedButton(
                     onClick = { isDropdownExpanded = true },
-                    modifier = Modifier.size(56.dp),
-                    shape = RectangleShape,
+                    modifier = Modifier.size(OutlinedTextFieldDefaults.MinHeight),
+                    shape = OutlinedTextFieldDefaults.shape,
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = TopAppBarDefaults.topAppBarColors().actionIconContentColor,
+                    ),
+                    border = BorderStroke(
+                        OutlinedTextFieldDefaults.UnfocusedBorderThickness,
+                        OutlinedTextFieldDefaults.colors().unfocusedIndicatorColor,
+                    ),
                     contentPadding = PaddingValues(0.dp),
                 ) {
                     Icon(Icons.Default.Collections, contentDescription = stringResource(R.string.container_cover))
