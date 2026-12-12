@@ -567,10 +567,10 @@ object CustomGameScanner {
         val existingAppIds = mutableSetOf<String>()
 
         for (folderPath in candidateFolders()) {
-            // Filter by query if provided
             if (q.isNotEmpty()) {
-                val folderName = File(folderPath).name
-                if (!folderName.contains(q, ignoreCase = true)) continue
+                val folder = File(folderPath)
+                val displayName = GameMetadataManager.read(folder)?.customName ?: folder.name
+                if (!displayName.contains(q, ignoreCase = true) && !folder.name.contains(q, ignoreCase = true)) continue
             }
 
             val item = createLibraryItemFromFolder(folderPath)
@@ -735,7 +735,7 @@ object CustomGameScanner {
         return LibraryItem(
             index = 0,
             appId = appId,
-            name = folder.name,
+            name = GameMetadataManager.read(folder)?.customName ?: folder.name,
             iconHash = "",
             isShared = false,
             gameSource = GameSource.CUSTOM_GAME,

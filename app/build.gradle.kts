@@ -101,6 +101,7 @@ android {
         // Localization support - specify which languages to include
         resourceConfigurations += listOf(
             "en",      // English (default)
+            "nl",      // Dutch
             "es",      // Spanish
             "da",      // Danish
             "pt-rBR",  // Portuguese (Brazilian)

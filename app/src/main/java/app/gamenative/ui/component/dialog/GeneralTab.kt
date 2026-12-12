@@ -63,6 +63,9 @@ fun GeneralTabContent(
     state: ContainerConfigState,
     nonzeroResolutionError: String,
     isHtml5: Boolean = false,
+    folder: java.io.File? = null,
+    name: String = "",
+    onNameChange: (String) -> Unit = {},
 ) {
     val wineOnlyEnabled = !isHtml5
     val config = state.config.value
@@ -173,6 +176,8 @@ fun GeneralTabContent(
             textContentColor = PluviaTheme.dialogTextColor
         )
     }
+
+    if (folder != null) CoverPicker(folder, name, onNameChange)
 
     SettingsGroup() {
         run {

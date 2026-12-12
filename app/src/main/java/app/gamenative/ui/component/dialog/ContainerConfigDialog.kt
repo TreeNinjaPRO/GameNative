@@ -98,7 +98,10 @@ import app.gamenative.ui.theme.ThemedAlertDialog
 import app.gamenative.ui.theme.ThemedDropdownMenuItem
 import app.gamenative.ui.theme.ThemedExposedDropdownMenu
 import app.gamenative.ui.theme.hasMenuFocusFill
+import app.gamenative.PluviaApp
+import app.gamenative.events.AndroidEvent
 import app.gamenative.ui.util.SnackbarManager
+import app.gamenative.utils.GameMetadataManager
 import app.gamenative.ui.component.dialog.state.MessageDialogState
 import app.gamenative.ui.component.settings.SettingsCPUList
 import app.gamenative.ui.component.settings.SettingsCenteredLabel
@@ -419,6 +422,7 @@ fun ContainerConfigDialog(
     onSave: (ContainerData) -> Unit,
     // null (e.g. the default-config dialog) = wine only.
     html5: Html5DialogOptions? = null,
+    folder: java.io.File? = null,
 ) {
     if (visible) {
         val context = LocalContext.current
@@ -436,6 +440,10 @@ fun ContainerConfigDialog(
             mutableStateOf(initialConfig)
         }
         var config by configState
+        val initialName = remember(folder) { folder?.let { GameMetadataManager.read(it)?.customName }.orEmpty() }
+        var name by rememberSaveable(folder) { mutableStateOf(initialName) }
+        var savingName by remember { mutableStateOf(false) }
+        val hasNameChange = folder != null && name.trim() != initialName
 
         val staticData = rememberContainerConfigDialogStaticData()
         val screenSizes = staticData.screenSizes
@@ -1189,7 +1197,7 @@ fun ContainerConfigDialog(
         }
 
         val onDismissCheck: () -> Unit = {
-            if (initialConfig != config) {
+            if (initialConfig != config || hasNameChange) {
                 dismissDialogState = MessageDialogState(
                     visible = true,
                     title = context.getString(R.string.container_config_unsaved_changes_title),
@@ -1377,7 +1385,7 @@ fun ContainerConfigDialog(
                         CenterAlignedTopAppBar(
                             title = {
                                 Text(
-                                    text = "$title${if (initialConfig != config) "*" else ""}",
+                                    text = "$title${if (initialConfig != config || hasNameChange) "*" else ""}",
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -1402,7 +1410,26 @@ fun ContainerConfigDialog(
                                 } else {
                                 val saveInteraction = remember { MutableInteractionSource() }
                                 IconButton(
-                                    onClick = { onSave(config) },
+                                    enabled = !savingName,
+                                    onClick = {
+                                        if (folder == null || !hasNameChange) {
+                                            onSave(config)
+                                        } else {
+                                            savingName = true
+                                            scope.launch {
+                                                val saved = withContext(Dispatchers.IO) {
+                                                    GameMetadataManager.setCustomName(folder, name)
+                                                }
+                                                savingName = false
+                                                if (saved) {
+                                                    PluviaApp.events.emit(AndroidEvent.CustomGameNameChanged)
+                                                    onSave(config)
+                                                } else {
+                                                    SnackbarManager.show(context.getString(R.string.container_name_save_error))
+                                                }
+                                            }
+                                        }
+                                    },
                                     interactionSource = saveInteraction,
                                     modifier = Modifier.focusRing(saveInteraction, CircleShape, width = 2.dp),
                                     content = { Icon(Icons.Default.Save, null) },
@@ -1490,7 +1517,7 @@ fun ContainerConfigDialog(
                                 .verticalScroll(scrollState)
                                 .weight(1f),
                         ) {
-                            if (selectedTab == 0) GeneralTabContent(state, nonzeroResolutionError, isHtml5 = isHtml5Variant)
+                            if (selectedTab == 0) GeneralTabContent(state, nonzeroResolutionError, isHtml5 = isHtml5Variant, folder = folder, name = name, onNameChange = { name = it })
                             if (selectedTab == 1) GraphicsTabContent(state, default, isHtml5Variant)
                             if (selectedTab == 2) EmulationTabContent(state)
                             if (selectedTab == 3 && !isHtml5Variant) ControllerTabContent(state, default)

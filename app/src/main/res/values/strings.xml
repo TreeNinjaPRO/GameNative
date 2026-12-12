@@ -3625,4 +3625,13 @@
     <string name="support_wait_stop">Stop</string>
     <string name="support_reply_ready_tap">Tap to read it.</string>
     <string name="support_notify_me">Notify me when the reply arrives</string>
+    <string name="container_overview">Information</string>
+    <string name="container_cover">Cover</string>
+    <string name="container_name">Name</string>
+    <string name="container_name_save_error">Could not save the game name.</string>
+    <string name="container_option_cover">Choose Cover</string>
+    <string name="container_option_images">Choose Images</string>
+    <string name="container_option_image_types">Image Types</string>
+    <string name="container_dialog_image">Local image files are stored in the game folder.\n\nChoose Cover assigns a default cover. Use Choose Images to import one or more files with these names:\n\ncover (default)\ncoverh (horizontal)\ncoverv (vertical)\n\nSupported formats: PNG, JPEG, WebP.</string>
+    <string name="container_image_import_error">Could not import all selected images. Check the image type, filename, and access to the game folder.</string>
 </resources>

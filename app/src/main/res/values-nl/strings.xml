@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="container_overview">Informatie</string>
+    <string name="container_cover">Omslag</string>
+    <string name="container_name">Naam</string>
+    <string name="container_name_save_error">Kon de spelnaam niet opslaan.</string>
+    <string name="container_option_cover">Omslag kiezen</string>
+    <string name="container_option_images">Afbeeldingen kiezen</string>
+    <string name="container_option_image_types">Afbeeldingstypen</string>
+    <string name="container_dialog_image">Afbeeldingen worden opgeslagen in de spelmap.\n\nMet Omslag kiezen stel je de standaardomslag in. Met Afbeeldingen kiezen importeer je een of meer bestanden met deze namen:\n\ncover (standaard)\ncoverh (horizontaal)\ncoverv (verticaal)\n\nOndersteunde indelingen: PNG, JPEG en WebP.</string>
+    <string name="container_image_import_error">Kon niet alle geselecteerde afbeeldingen importeren. Controleer het bestandstype, de bestandsnaam en de toegang tot de spelmap.</string>
+</resources>

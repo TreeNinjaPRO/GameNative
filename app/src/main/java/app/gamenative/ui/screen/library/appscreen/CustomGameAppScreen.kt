@@ -158,7 +158,8 @@ class CustomGameAppScreen : BaseAppScreen() {
 
         // Custom Games don't have Steam metadata, so we use basic info
         return GameDisplayInfo(
-            name = libraryItem.name,
+            name = gameFolderPath?.let { app.gamenative.utils.GameMetadataManager.read(File(it)) }?.customName
+                ?: gameFolderPath?.let { File(it).name } ?: libraryItem.name,
             developer = context.getString(R.string.custom_game_unknown_developer), // Custom Games don't have developer info
             releaseDate = releaseDate,
             heroImageUrl = heroImageUrl,

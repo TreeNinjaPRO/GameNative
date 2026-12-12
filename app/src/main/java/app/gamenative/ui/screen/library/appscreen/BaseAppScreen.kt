@@ -1470,7 +1470,13 @@ abstract class BaseAppScreen {
         onBack: () -> Unit,
     ) {
         val context = LocalContext.current
-        val displayInfoBase = getGameDisplayInfo(context, libraryItem)
+        var showConfigDialog by androidx.compose.runtime.remember {
+            androidx.compose.runtime.mutableStateOf(false)
+        }
+        // Re-read local cover paths when the configuration dialog closes.
+        val displayInfoBase = androidx.compose.runtime.key(this is CustomGameAppScreen && showConfigDialog) {
+            getGameDisplayInfo(context, libraryItem)
+        }
         val appId = libraryItem.appId
 
         // Fetch HLTB stats asynchronously (best-effort)
@@ -1701,9 +1707,6 @@ abstract class BaseAppScreen {
             }
         }
 
-        var showConfigDialog by androidx.compose.runtime.remember {
-            androidx.compose.runtime.mutableStateOf(false)
-        }
         var containerData by androidx.compose.runtime.remember {
             androidx.compose.runtime.mutableStateOf(ContainerData())
         }
@@ -2190,6 +2193,9 @@ abstract class BaseAppScreen {
             ContainerConfigDialog(
                 title = "${displayInfo.name} Config",
                 initialConfig = containerData,
+                folder = if (this is CustomGameAppScreen) {
+                    getGameFolderPathForImageFetch(context, libraryItem)?.let(::File)
+                } else null,
                 onDismissRequest = { showConfigDialog = false },
                 onSave = {
                     saveContainerConfig(context, libraryItem, it)
